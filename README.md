@@ -1,5 +1,7 @@
 # 第一幕 · 夏莱争夺战
 
+**[打开游戏](https://hongshengh4-cmd.github.io/schale-battle/)** · [查看部署记录](https://github.com/hongshengh4-cmd/schale-battle/actions) · [下载当前发布版](https://github.com/hongshengh4-cmd/schale-battle/archive/refs/heads/gh-pages.zip)
+
 《夏莱争夺战》移动联动组队版的静态网站。浏览器直接运行游戏；无需打包、安装 npm 依赖、启动游戏后端或配置数据库。11 名学生、9 种人数搭配、剧情任务、自由试射、第一人称和肩后视角均保留。除玩家本人外，其余成员由 AI 操作，不是在线联机。
 
 ## 本地预览
@@ -14,11 +16,19 @@ node tools/preview.mjs
 
 不要用 `file://` 双击 `index.html` 试玩：它要通过 HTTP(S) 请求拆分后的脚本和角色资源。需要双击直接离线运行时，请使用另行保留的移动联动版单文件 HTML。建议使用支持 WebGL 2 和 DecompressionStream 的浏览器并开启硬件加速。
 
-## 发布为静态网站
+## 用 GitHub Desktop 更新线上版本
+
+本仓库在 `main` 分支开发，GitHub Pages 从 `gh-pages` 分支的根目录发布。只推送 `main` 不会更新线上游戏。
+
+1. 在 GitHub Desktop 中选中 `schale-battle`，切换到 `main`。预览并检查改动后，点击 **Commit to main** 和 **Push origin**。
+2. 切换到 `gh-pages`，在 **Branch → Merge into current branch…** 中选择 `main`，确认合并，再点击 **Push origin**。
+3. 回到 `main` 继续开发。在上方的部署记录中确认最新一次 **pages build and deployment** 完成后，打开游戏链接刷新验证。
+
+## 在其他仓库或平台部署
 
 站点入口是根目录的 `index.html`。静态资源使用相对地址，可放在域名根目录，也可放在项目子目录。无需设置域名、构建命令或额外环境变量。
 
-### 已有本地 Git 仓库
+### 推送到自己的空仓库
 
 在托管平台创建一个空仓库。在本地仓库目录打开终端，将下列占位符替换为自己的仓库地址，再推送：
 
@@ -29,7 +39,7 @@ git push -u origin main
 
 如果已设置 `origin`，先用 `git remote -v` 确认目标，不必重复添加。目标仓库已有内容时，请先合并历史，不要强制覆盖。
 
-### 使用 GitHub Pages
+### 为新仓库设置 GitHub Pages
 
 1. 推送后，确认 `main` 分支根目录能直接看到 `index.html`、`.nojekyll` 与资源目录。
 2. 在仓库的 **Settings → Pages** 中，选择 **Deploy from a branch**，发布源设为 **`main` / `/(root)`** 并保存。
