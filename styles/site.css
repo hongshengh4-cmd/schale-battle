@@ -1,0 +1,17 @@
+/* The initial loading screen is also shown on an interrupted script download. */
+html.starting #app #boot, html.load-failed #app #boot {
+  z-index: 100;
+  opacity: 1;
+  isolation: isolate;
+  text-align: center;
+  background: linear-gradient(117deg, #f6fcffdb, #d4f5ffed 52%, #eaf7ffc7), url(../assets/city/cover.webp) center / cover;
+}
+html.starting #roster, html.load-failed #roster { visibility: hidden }
+html.load-failed #app #boot { pointer-events: auto }
+html.load-failed .boot-bar, html.load-failed #fatal, html.load-failed #ba-reveal { display: none }
+.boot-title { width: min(495px, 77vw); height: auto; filter: drop-shadow(0 3px 0 #fff) }
+#app #boot-msg { max-width: min(34em, 82vw); font: 700 clamp(13px, 2vh, 18px)/1.7 var(--f-label); letter-spacing: .035em; text-transform: none }
+#app #asset-retry, #app #boot-retry { flex: none; border: 0; background: #ffdb52; color: #203d61; padding: .38em 1em; font: 800 14px var(--f-label); border-radius: 4px; cursor: pointer }
+#roster .loading-strip { gap: 9px }
+#roster .loading-strip.issue { flex-wrap: wrap }
+noscript { position: fixed; z-index: 200; inset: 0; display: grid; place-items: center; background: #edf8ff; color: #244a71; font-family: sans-serif }

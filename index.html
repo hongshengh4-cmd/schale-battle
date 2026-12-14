@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="zh-CN" class="starting">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>第一幕 · 夏莱争夺战 ｜ D.U. 都市区 · 组队抢三</title>
+<meta name="description" content="第一幕 · 夏莱争夺战。在 D.U. 都市区编成小队，体验九种人数搭配、组队抢三、剧情任务和自由试射。非官方同人游戏。">
+<meta name="theme-color" content="#234669">
+<link rel="icon" type="image/svg+xml" href="./assets/ui/mark.svg">
+<link rel="preload" as="image" href="./assets/city/cover.webp">
+<link rel="preload" as="image" href="./assets/art/Yuuka.webp">
+<script src="./src/startup.js"></script>
+<link rel="stylesheet" href="./styles/base.css">
+<link rel="stylesheet" href="./styles/academy.css">
+<link rel="stylesheet" href="./styles/teams.css">
+<link rel="stylesheet" href="./styles/site.css">
+
+<script defer src="./vendor/motion.js"></script>
+<script type="module" src="./vendor/click-effects.js"></script>
+
+<!-- Ordered classic scripts share the game's original bindings. -->
+<script src="./src/assets.js" defer data-game></script>
+<script src="./vendor/gltf-loader.js" defer data-game></script>
+<script src="./src/characters.js" defer data-game></script>
+<script src="./src/profiles.js" defer data-game></script>
+<script src="./src/effects.js" defer data-game></script>
+<script src="./src/first-person.js" defer data-game></script>
+<script src="./src/gameplay.js" defer data-game></script>
+<script src="./src/city.js" defer data-game></script>
+<script src="./src/teams.js" defer data-game></script>
+<script src="./src/touch.js" defer data-game></script>
+<script src="./src/roster.js" defer data-game></script>
+<script src="./vendor/runtime.js" defer data-game></script>
+</head>
+<body class="port-skin">
+<noscript>请启用 JavaScript，然后刷新页面。</noscript>
+
+<div id="app" class="ba-theme">
+  <canvas id="view" tabindex="0"></canvas>
+  <div id="ui"></div>
+<section id="roster" aria-label="出击编成" class="ba-shell">
+  <img id="poster-bay" src="./assets/city/cover.webp" alt="" aria-hidden="true">
+  <div class="light-panels" aria-hidden="true"></div>
+  <header class="mission-top ba-topbar">
+    <h1><img id="port-logo" alt="第一幕 · 夏莱争夺战" src="./assets/ui/title.svg" data-ba-brand-logo></h1>
+    <strong class="ba-heading">出击编成</strong>
+    <div class="dock-code"><span data-icon="place"></span>D.U. 都市区 <b>01</b></div>
+    <div class="utility">
+      <button type="button" data-icon="info" id="credits" title="制作资料" aria-label="制作资料">制作资料</button>
+      <button type="button" data-icon="help" id="manual" title="操作说明" aria-label="操作说明">操作说明</button>
+      <button type="button" data-icon="gear" id="touch-settings" title="触屏设置" aria-label="触屏设置">触屏设置</button>
+    </div>
+  </header>
+  <div class="ba-stage">
+    <div id="poster" class="poster">
+      <div class="compass-art" aria-hidden="true"><i></i></div>
+      <div id="motes" aria-hidden="true"></div>
+      <img id="hero-art" alt="">
+      <canvas id="rig-view" aria-label="角色三维骨骼动作预览" hidden></canvas>
+      <button type="button" class="turn" id="turn-prev" title="上一名学生" aria-label="上一名学生"></button>
+      <button type="button" class="turn" id="turn-next" title="下一名学生" aria-label="下一名学生"></button>
+      <button type="button" id="portrait-zoom" aria-pressed="false" class="ba-button ba-button--white ba-button--sm" hidden>面部特写</button>
+      <div class="poster-signature">
+        <div id="affiliation"></div>
+        <div class="name-strip"><span data-icon="crest" aria-hidden="true"></span><div><h2 id="hero-name"></h2><div id="hero-en"></div></div></div>
+      </div>
+      <div class="motion-picks" hidden aria-label="试播角色动作">
+        <button data-pose="idle">待机</button><button data-pose="react">交流</button><button data-pose="run">奔跑</button><button data-pose="fire">射击</button><button data-pose="jump">跳跃</button><button data-pose="reload">换弹</button>
+      </div>
+    </div>
+    <div class="ba-load">
+      <div class="member-head"><h2 class="ba-section-title">选择学生</h2><span>点下方头像更换队员</span></div>
+      <div id="crew-cards" class="crew-cards" role="group" aria-label="可选学生"></div>
+      <div class="equip-sheet">
+        <div class="gear-head"><span id="gun-code"></span><h3 id="gun-name"></h3><span id="gun-type"></span></div>
+        <p id="gun-description"></p>
+        <dl class="gear-stats">
+          <div><dt data-icon="stack">弹匣容量</dt><dd id="capacity"></dd></div>
+          <div><dt data-icon="bolt">游戏伤害</dt><dd id="power"></dd></div>
+          <div><dt>射击间隔</dt><dd id="interval"></dd></div>
+        </dl>
+      </div>
+      <div class="preferences">
+        <div class="crew-audio">
+          <b>配音</b><div class="voice-switch" role="group" aria-label="角色配音语言"><button type="button" data-lang="zh" aria-pressed="true">中文</button><button type="button" data-lang="ja" aria-pressed="false">日语</button></div>
+        </div>
+        <section id="fp-card" aria-label="全员视角选择">
+          <b>视角</b><div class="camera-pick" role="group" aria-label="视角"><button type="button" data-camera="eye" aria-pressed="true">第一人称</button><button type="button" data-camera="follow" aria-pressed="false">肩后视角</button></div>
+        </section>
+      </div>
+      <section class="vs-panel" aria-label="组队抢三">
+        <div class="vs-modes" role="group" aria-label="选择双方人数">
+          <strong>组队抢三</strong>
+          <button type="button" data-format="1v1">1v1</button><button type="button" data-format="1v2">1v2</button><button type="button" data-format="1v3">1v3</button><button type="button" data-format="2v2">2v2</button><button type="button" data-format="3v3">3v3</button>
+          <label class="format-extra"><span>更多</span><select id="format-extra" aria-label="更多对战人数"><option value="" disabled>更多组合</option><option>2v1</option><option>2v3</option><option>3v1</option><option>3v2</option></select></label>
+        </div>
+        <div class="vs-lineup">
+          <div class="vs-team" id="blue-picks" role="group" aria-label="我方阵容"></div>
+          <em>VS</em>
+          <div class="vs-team away" id="red-picks" role="group" aria-label="对方阵容"></div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+  <footer class="ba-bottom-nav bridge" aria-label="出击与展示">
+    <nav class="dock-nav" aria-label="学生展示">
+      <button class="ba-bottom-nav__item" data-icon="portrait" type="button" id="art-tab" aria-pressed="true" aria-current="page">立绘</button>
+      <button class="ba-bottom-nav__item" data-icon="cube" type="button" id="rig-tab" aria-pressed="false">3D 动作</button>
+      <button class="ba-bottom-nav__item" data-icon="voice" id="audition" type="button">试听语音</button>
+    </nav>
+    <div class="deploy-actions">
+      <button class="ba-button ba-button--white" type="button" data-icon="range" id="fp-start" disabled><b>第一人称试射</b></button>
+
+      <button class="ba-button" type="button" data-icon="map" id="sortie" disabled><span>夺回夏莱</span></button>
+      <button class="ba-button ba-button--accent" type="button" id="duel-start" disabled><span id="match-cta">开始 1v1</span> <i aria-hidden="true"></i></button>
+    </div>
+  </footer>
+  <div class="loading-strip"><i></i><span id="ready-note" role="status" aria-live="polite">正在加载街区…</span><button type="button" id="asset-retry" hidden>重试</button><b></b></div>
+</section>
+<dialog id="ops-dialog" class="ba-dialog" aria-labelledby="dialog-name"><div class="ba-dialog__header"><h2 class="ba-heading" id="dialog-name"></h2><button class="ba-dialog__close" id="dialog-close" aria-label="关闭"><i class="ba-icon ba-icon--close"></i></button></div><div class="ba-dialog__body" id="dialog-body"></div></dialog>
+<canvas id="ba-reveal" hidden aria-hidden="true"></canvas>
+
+<div id="voice-toast" role="status" aria-live="polite" hidden><b></b><span></span></div>
+<div id="sniper-optic" aria-hidden="true" hidden><div class="optic-glass">
+  <span class="optic-caption">便利屋 68</span><div class="optic-hair horizontal"></div><div class="optic-hair vertical"></div>
+  <i class="optic-center"></i><span class="optic-type">阿露 ／ 精密瞄准</span>
+</div></div>
+<div id="shotgun-mark" aria-hidden="true" hidden><i></i><i></i><i></i><i></i><b></b></div>
+<div id="weapon-cycle" hidden><span></span><b><i></i></b></div>
+<section id="fp-hud" hidden>
+  <div id="fp-tips"><button id="fp-switch" type="button"><kbd>V</kbd><span>第一人称</span></button><button id="fp-inspect" type="button"><kbd>X</kbd>检视</button></div>
+  <div id="fp-aim" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><em></em></div>
+  <div class="fp-help"><span><kbd>右键</kbd> 瞄准</span><span><kbd>R</kbd> 换弹</span><span><kbd>Tab</kbd> 换人</span></div>
+</section>
+<div id="duel-board" aria-label="团队比分" hidden>
+  <div class="score-side" id="blue-row" aria-label="我方"></div>
+  <div class="round-score" aria-live="polite" aria-atomic="true"><span id="match-goal"></span><div><b id="player-score" aria-label="我方得分">0</b><i aria-hidden="true">–</i><b id="bot-score" aria-label="对方得分">0</b></div></div>
+  <div class="score-side away" id="red-row" aria-label="对方"></div>
+</div>
+<div id="squad-tags" aria-hidden="true" hidden></div>
+<div id="duel-signal" hidden aria-live="polite"></div>
+<section id="duel-result" hidden aria-label="团队对战结果"><div class="result-sheet">
+  <span class="result-kicker"></span><h2 id="result-title"></h2><p id="result-cause"></p>
+  <div class="team-results"><div id="result-side-0"></div><i>VS</i><div id="result-side-1" class="away"></div></div>
+  <div class="result-actions"><button class="ba-button ba-button--white" id="duel-select">返回编成</button><button class="ba-button ba-button--accent" id="duel-again">再战一局  »</button></div>
+</div></section>
+
+  <div id="boot">
+    <img class="boot-title" src="./assets/ui/title.svg" alt="第一幕 · 夏莱争夺战">
+    <div class="boot-sub" id="boot-msg">正在进入街区</div>
+    <div class="boot-bar"><i id="boot-fill"></i></div>
+    <button type="button" id="boot-retry" hidden>重新加载</button>
+  </div>
+</div>
+
+<script type="application/json" id="student-subs">
+{
+  "Hoshino": {
+    "select": "哈，工作嘛，还是得干的吧。",
+    "deploy": "行啦，准备好了没？上咯。",
+    "win": "呼啊啊~，嗯~随随便便就赢啦。"
+  },
+  "Shiroko": {
+    "select": "我准备好了。",
+    "deploy": "采用B阵型。",
+    "win": "这是战术上的胜利。"
+  },
+  "Aru": {
+    "select": "呵呵呵。明智的选择。",
+    "deploy": "好了，我的各位员工。该干活了。",
+    "win": "便利屋就是你完美的选择。"
+  },
+  "Akane": {
+    "select": "好，那么就开始提供服务吧。",
+    "deploy": "请交给我吧。能和先生在一起，正是我工作的动力所在。",
+    "win": "将胜利作为礼物献给先生。这是我的责任和使命。"
+  },
+  "Yuuka": {
+    "select": "合理的选择。",
+    "deploy": "我的计算很完美。保持冷静行动吧！",
+    "win": "和我的计算一致。完美~"
+  },
+  "Nonomi": {
+    "select": "好的~请交给我吧~",
+    "deploy": "今天也要加油！",
+    "win": "呵呵~好精彩的战斗啊~！"
+  },
+  "Chise": {
+    "select": "啊，有蝴蝶……",
+    "deploy": "把碍事的东西都收拾掉就可以了吧？",
+    "win": "怎么……不知不觉就结束了……"
+  },
+  "Misaki": {
+    "select": "我会尽到我的职责。",
+    "deploy": "如你所愿。",
+    "win": "战斗结束。"
+  },
+  "Hibiki": {
+    "select": "……嗯，只要是为了老师……",
+    "deploy": "还是不习惯……用这副打扮站在别人面前呢。",
+    "win": "应援的效果……怎么样？"
+  },
+  "Arisu": {
+    "select": "爱丽丝，加入队伍。",
+    "deploy": "爱丽丝在这里。爱丽丝会帮忙。",
+    "win": "因为有伙伴在，所以我不害怕。"
+  },
+  "Megu": {
+    "select": "热火朝天地开始吧~！",
+    "deploy": "全都拆掉吧！！！",
+    "win": "呀~大家都辛苦了~！"
+  }
+}
+</script>
+</body>
+</html>
