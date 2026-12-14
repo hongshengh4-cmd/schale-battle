@@ -40,20 +40,27 @@ function createHarborField(G){
     }
     return order;
   });
+  const RESPAWN_SAFE=18,RESPAWN_PREFERRED=23;
+  function enemyGap(pos,rivals){
+    return rivals.reduce((best,p)=>Math.min(best,Math.hypot(pos.x-p.pos.x,pos.z-p.pos.z)),Infinity);
+  }
   function respawnPosition(rivals,fallen,living,team){
     const choices=[];
     for(const pos of spawns){
       if(living.some(p=>p.pos.distanceToSquared(pos)<6))continue;
       const nearest=rivals.reduce((best,p)=>!best||pos.distanceToSquared(p.pos)<pos.distanceToSquared(best.pos)?p:best,null);
-      const goal=nearest?.pos??homes[1-team];
-      const d=pos.distanceTo(goal);eye.copy(pos);eye.y+=1.15;
+      const goal=nearest?.pos??homes[1-team],gap=enemyGap(pos,rivals);
+      eye.copy(pos);eye.y+=1.15;
       const visible=rivals.some(p=>physics.lineOfSight(p.eye,eye));
-      const cost=Math.abs(d-14)+(d<9?30:0)+(visible?8:0)+(pos.distanceToSquared(fallen.pos)<25?9:0)+pos.distanceTo(homes[team])*.16+G.rng()*2;
-      choices.push({pos,goal,cost});
+      const gapCost=Number.isFinite(gap)?Math.max(0,RESPAWN_PREFERRED-gap)*2.4+Math.max(0,gap-RESPAWN_PREFERRED)*.08:0;
+      const cost=gapCost+(visible?30:0)+Math.max(0,25-pos.distanceTo(fallen.pos))*.18+pos.distanceTo(homes[team])*.08+G.rng()*1.4;
+      choices.push({pos,goal,cost,gap,visible});
     }
-    choices.sort((a,b)=>a.cost-b.cost);
-    for(const {pos,goal} of choices)if(nav.clearLine(pos,goal)||nav.findPath(pos,goal)?.length)return pos;
-    return choices[0]?.pos??homes[team];
+    const hidden=choices.filter(choice=>choice.gap>=RESPAWN_SAFE&&!choice.visible);
+    const safe=choices.filter(choice=>choice.gap>=RESPAWN_SAFE);
+    const ranked=hidden.length?hidden.sort((a,b)=>a.cost-b.cost||b.gap-a.gap):safe.length?safe.sort((a,b)=>a.cost-b.cost||b.gap-a.gap):choices.sort((a,b)=>b.gap-a.gap||a.cost-b.cost);
+    for(const {pos,goal} of ranked)if(nav.clearLine(pos,goal)||nav.findPath(pos,goal)?.length)return pos;
+    return ranked[0]?.pos??homes[team];
   }
   return {homes,home:(team,seat)=>lines[team][seat],nextStep,respawnPosition};
 }
@@ -117,31 +124,41 @@ function createDuelBrain(G,bot,field){
     }
     if(directionClock<=0){sign*=-1;directionClock=1.25+G.rng()*1.25;}
     const range=Math.hypot(remembered.x-p.pos.x,remembered.z-p.pos.z),ideal=preferred[code];
+    const hurt=p.hurtPulse>.18||p.health<p.maxHealth*.42;
     const anchored=code==='MT'?(w.ammo===0||(visible&&range<18)):
       visible&&range<ideal+2&&((code==='SR'&&seen>.36&&cadence<.34)||(code==='RG'&&burst>0));
     if(walkClock<=0){
-      walkClock=.26;
+      walkClock=.22;
       forward.subVectors(remembered,p.pos);forward.y=0;forward.normalize();side.set(-forward.z,0,forward.x);
       goal.copy(p.pos);
-      if(!visible||range>ideal+3){
-        goal.copy(remembered);
+      if(!visible){
+        const searchRadius=T.MathUtils.clamp(3.8+range*.16,3.8,6.4);
+        goal.copy(remembered).addScaledVector(forward,-searchRadius).addScaledVector(side,sign*2.8);
+      }else if(hurt&&range<ideal+7){
+        goal.addScaledVector(forward,-T.MathUtils.clamp(7.2-range*.16,3.8,6.6)).addScaledVector(side,sign*2.4);
+      }else if(range>ideal+3){
+        goal.copy(remembered).addScaledVector(forward,-T.MathUtils.clamp(range-ideal,1.5,3.6));
+        goal.addScaledVector(side,sign*(code==='SR'||code==='RG'?2.2:2.8));
       }else{
-        goal.addScaledVector(forward,T.MathUtils.clamp(range-ideal,-3.4,3.7));
-        goal.addScaledVector(side,sign*(code==='SR'||code==='RG'?1.1:2.1));
+        goal.addScaledVector(forward,T.MathUtils.clamp(range-ideal,-2.8,2.4));
+        goal.addScaledVector(side,sign*(code==='SR'||code==='RG'?1.5:2.6));
       }
       field.nextStep(p.pos,goal,step);
     }
-    const jitter=visible?(code==='SR'?.43:code==='RG'?.72:1):0;
-    if(visible)aim.copy(remembered);
-    else{aim.copy(step);aim.y=p.eye.y;}
+    const jitter=visible?(code==='SR'?.28:code==='RG'?.5:code==='AR'?.62:code==='SMG'?.76:.84):0;
+    if(visible){
+      aim.copy(remembered);
+      const lead=code==='SR'?.22:code==='RG'?.17:code==='AR'?.11:.075;
+      if(foe.unit?.player?.vel)aim.addScaledVector(foe.unit.player.vel,lead);
+    }else{aim.copy(step);aim.y=p.eye.y;}
     aim.x+=jitter*(.23+range*.023)*Math.sin(clock*2.9+.6);
     aim.z+=jitter*(.27+range*.023)*Math.sin(clock*2.15);
     aim.y+=jitter*(.11+range*.008)*Math.sin(clock*2.65);
     delta.subVectors(aim,p.eye);
     const yaw=Math.atan2(-delta.x,-delta.z),pitch=Math.atan2(delta.y,Math.hypot(delta.x,delta.z));
     const turn=Math.atan2(Math.sin(yaw-p.yaw),Math.cos(yaw-p.yaw));
-    p.yaw+=T.MathUtils.clamp(turn,-dt*3.5,dt*3.5);
-    p.pitch+=T.MathUtils.clamp(pitch-p.pitch,-dt*1.85,dt*1.85);
+    p.yaw+=T.MathUtils.clamp(turn,-dt*4.6,dt*4.6);
+    p.pitch+=T.MathUtils.clamp(pitch-p.pitch,-dt*2.25,dt*2.25);
     delta.subVectors(step,p.pos);delta.y=0;const length=delta.length();
     if(!anchored&&length>.22){
       delta.multiplyScalar(1/length);
@@ -151,8 +168,8 @@ function createDuelBrain(G,bot,field){
     keys.jump=visible&&p.hurtPulse>.12&&hop<=0&&p.onGround&&!anchored&&['HG','AR','SMG','SG'].includes(code);
     if(keys.jump)hop=3.8+G.rng()*2.8;
     keys.ads=visible&&(range<ideal+5.5||anchored);
-    keys.sprint=!visible||range>ideal+5;keys.tap=false;
-    const allowed=visible&&seen>.48&&Math.abs(turn)<.18&&range<Math.min(w.profile.range*.95,ideal+8)&&w.ammo>0&&w.state!=='reloading';
+    keys.sprint=(!visible&&range>ideal+2)||range>ideal+5||hurt;keys.tap=false;
+    const allowed=visible&&seen>.38&&Math.abs(turn)<.22&&range<Math.min(w.profile.range*.95,ideal+8)&&w.ammo>0&&w.state!=='reloading';
     if(!allowed){keys.fire=false;burst=0;return;}
     if(code==='RG'||w.profile.auto){
       if(burst<=0&&cadence<=0){
