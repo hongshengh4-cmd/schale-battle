@@ -440,7 +440,9 @@
 }
 @media(max-width:820px){#app:not(.touch-session) #fp-tips{top:calc(70px + var(--sat));right:var(--gr)}}
 @media(max-height:560px){#app .pause-desktop{top:calc(9px + var(--sat))}}
-/* 抢三比分板 */
+/* 组队对战与观战 */
+#duel-watch{position:absolute;z-index:39;bottom:calc(20px + var(--sab));left:50%;transform:translateX(-50%);pointer-events:none;white-space:nowrap;font:800 clamp(13px,2vh,18px)/1.4 var(--f-label);color:white;background:#163655e8;padding:.5em 1.4em;border-radius:5px;border-left:5px solid #7ce4ff;box-shadow:0 3px 10px #233a694c}
+body.spectating #app .hud>:not(.pause-desktop),body.spectating #app .touch>:not(.t-pause){display:none!important}
 body.port-skin #duel-board{width:min(586px,50vw);gap:5px;align-items:stretch;filter:drop-shadow(0 3px 6px #21426842)}
 #duel-board .fighter{position:relative;isolation:isolate;background:none;border:0;padding:6px 11px;gap:9px;--t:#79e0ff;color:#fff}
 #duel-board .fighter.rival{--t:#ffaba9}

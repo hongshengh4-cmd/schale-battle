@@ -101,7 +101,7 @@ const HarborBA=(()=>{
       const x=G.weapon.profile;if(!x)return;
       const img=studentImage(x.key,'face');
       badge.src=img;type.textContent=x.code;
-      title.textContent=x.name+'  /  '+(document.body.classList.contains('in-duel')?'抢三对战':document.body.classList.contains('on-range')?'自由试射':'夺回夏莱');
+      title.textContent=x.name+'  /  '+(document.body.classList.contains('in-duel')?'逐人三命':document.body.classList.contains('on-range')?'自由试射':'夺回夏莱');
       shield.querySelector('.campus-tag').textContent=x.key.toUpperCase();
       for(const picture of many('.ops-id img'))picture.src=img;
       const who=shield.querySelector('.ops-id b');if(who)who.textContent=x.short;
@@ -114,7 +114,7 @@ const HarborBA=(()=>{
       if(state==='playing')window.baEffects?.clear();
     });
     const result=$('duel-result');
-    new MutationObserver(()=>{if(!result.hidden){const win=+$('player-score').textContent===3;result.classList.toggle('clear',win);
+    new MutationObserver(()=>{if(!result.hidden){const win=result.classList.contains('clear');
       if(win)transition('sweep');else if(!reduced.matches)result.querySelector('.result-sheet').animate([{opacity:0,translate:'0 -16px'},{opacity:1,translate:'0 0'}],{duration:330});}
     }).observe(result,{attributeFilter:['hidden']});
     pauseIcon.onclick=()=>{if(G.game.state==='playing')G.game.pause();};
@@ -411,7 +411,7 @@ const Academy=(()=>{
     const modal=$('ops-dialog');$('dialog-name').textContent=kind==='manual'?'操作说明':'制作资料';
     const manual='<p><b>全员 · 第一人称</b></p><p>11 名成员均可使用第一人称。按 V 切换肩后视角，按 X 检视装备。触屏使用画面上方的视角键和检视键。</p><p><b>键盘与鼠标</b></p><p>WASD 移动，鼠标转向。左键射击，右键瞄准，R 换弹。空格跳跃，Shift 冲刺，C 蹲下，P 暂停。</p><p>靠近中继站并面向控制箱，按住 E 关闭信号。三座中继站全部关闭后，跟随夏莱标记，进入大楼一层门厅的光圈。</p><p><b>手机横屏</b></p><p>左手推动摇杆，右手滑动空白区域转向。按住攻击也可拖动瞄准。轻点瞄准键进入或退出瞄准，爱丽丝按住攻击蓄能、松手发射。右上角暂停后可在设置中单独开关按键。</p><p><b>自由试射</b></p><p>选择成员后点「自由试射」，前方的机械靶会自动补充。按 Tab，或在暂停菜单点「更换成员」可回到编成。</p>';
     const credits='<p>本作是《蔚蓝档案》非官方同人试玩，以最终篇第 1 章「夏莱夺还作战」中的 D.U. 戒严为灵感。夏莱街区为原创 3D 地图，延用 Saltline 的机械敌人与三座中继站玩法。角色模型与动作来自 <a href="https://bluearchive.wiki/wiki/Models" target="_blank" rel="noreferrer">Blue Archive Wiki 模型页</a>所列的<a href="https://github.com/lihaohong6/BlueArchiveModels" target="_blank" rel="noreferrer">模型库</a>，立绘和头像来自 <a href="https://github.com/SchaleDB/SchaleDB" target="_blank" rel="noreferrer">SchaleDB</a>。缺少专用跳跃的角色从自身携装奔跑动作取姿，随腾空阶段过渡。响使用应援团的整套架设、攻击与收起动作，野宫的展示动作取自她自己的战斗动作。</p><p>中文语音来自<a href="https://www.modelscope.cn/datasets/Kara251/blue-archive-voice-data" target="_blank" rel="noreferrer">角色语音档案</a>，日语语音来自各角色的 Wiki 语音页。响使用应援团服装及对应配音。</p><p>枪种与角色参照 <a href="https://game8.jp/blue-archive/655603" target="_blank" rel="noreferrer">Game8 枪种图鉴</a>和<a href="https://kamigame.jp/bluearchive/page/144128273029299568.html" target="_blank" rel="noreferrer">攻击范围资料</a>。射击反馈参考 <a href="https://www.youtube.com/watch?v=AJdEqssNZ-U" target="_blank" rel="noreferrer">Vlambeer 的游戏手感演示</a>，镜瞄参考 <a href="https://www.epicgames.com/help/c-34254770/c-33726977/fortnite-ads-a21409995" target="_blank" rel="noreferrer">Epic 的第一人称开镜说明</a>。镜头、伤害、节奏与音效为本试玩单独设计。渲染使用 Three.js（MIT）。</p>';
-    $('dialog-body').innerHTML=kind==='manual'?'<p><b>夏莱街区 · 组队抢三</b></p><p>左边是我方人数，包含你自己。右边是对方人数。点人数按钮或「更多」切换组合，点队伍头像更换成员，其他位置由 AI 操作。同一队内选择已有成员会对调位置。</p><p>全队先拿 3 分获胜。每次击倒对方得 1 分，场地造成的倒地不计分。每位成员有 200 耐久，倒地后单独复活，队友继续对战。蓝色标记是队友，红色是对手。</p><p>按 P 暂停，按 Tab 返回编成。结算时可以用原阵容再战。</p>'+manual:credits;
+    $('dialog-body').innerHTML=kind==='manual'?'<p><b>夏莱街区 · 逐人三命</b></p><p>左边是我方人数，包含你自己。右边是对方人数。点人数按钮或「更多」切换组合，点队伍头像更换成员，其他位置由 AI 操作。同一队内选择已有成员会对调位置。</p><p>每人有 3 次机会，每次登场有 200 耐久。倒地一次，个人失 1 分。前两次倒地会自动复活，第三次出局。场地造成的倒地也会失分，其他人不计击倒。</p><p>头像旁显示个人失分，中央显示双方剩余人数，等待复活的成员也算在内。蓝色是队友，红色是对手。你出局后会自动观战队友。对方全员出局时我方获胜。</p><p>按 P 暂停，按 Tab 返回编成。结算时可以用原阵容再战。</p>'+manual:credits;
     if(kind!=='manual'){
       $('dialog-body').insertAdjacentHTML('beforeend','<p><b>界面与动效</b></p><p>使用 <a href="https://github.com/Tommhy0/ba-frontend-style" target="_blank" rel="noopener noreferrer">Tommhy0 / ba-frontend-style</a> 的主题、标题生成器、点击光效与转场组件。本作是夏莱争夺战的非官方同人改编。</p><p><a href="./licenses/ui.txt" target="_blank" rel="noopener">界面许可与署名</a>　<a href="./licenses/three.txt" target="_blank" rel="noopener">Three.js 许可</a></p>');
 

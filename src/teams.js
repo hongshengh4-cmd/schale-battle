@@ -65,7 +65,8 @@ function createHarborField(G){
   return {homes,home:(team,seat)=>lines[team][seat],nextStep,respawnPosition};
 }
 
-function makeDuelTarget(T,actor,rig,source,canDamage,onKnockout){
+function makeDuelTarget(T,unit,source,canDamage,onKnockout){
+  const actor=unit.player,rig=unit.ctx.weapon.rig;
   const root=rig.root,head=rig.head,hip=root.getObjectByName('Bip001_Pelvis');
   const bones=name=>root.getObjectByName('Bip001_'+name);
   const zones=[[head,null,.32,.19],[hip,head,.235,.01],[hip,null,.24,0]];
@@ -74,16 +75,16 @@ function makeDuelTarget(T,actor,rig,source,canDamage,onKnockout){
     zones.push([hip,knee,.18,0],[knee,foot,.14,0],[foot,null,.13,0]);
   }
   const ray=new T.Ray(),sphere=new T.Sphere(),q=new T.Vector3(),point=new T.Vector3(),b=new T.Vector3();
-  const target={type:'student',pos:actor.pos,get alive(){return actor.alive;},get hp(){return actor.health;},
+  const target={type:'student',unit,pos:actor.pos,get alive(){return !unit.eliminated&&actor.alive;},get hp(){return actor.health;},
     center(out){hip.getWorldPosition(out);return out.lerp(head.getWorldPosition(b),.77);},
     damage(amount){
-      if(!canDamage()||!actor.alive)return false;
+      if(!canDamage()||!target.alive)return false;
       actor.damage(Math.max(1,Math.round(amount)),source.pos);
       if(actor.alive)return false;
       onKnockout();return true;
     },
     _raycast(from,axis,range,hit){
-      if(!actor.alive)return;
+      if(!target.alive)return;
       ray.set(from,axis);q.copy(actor.pos);q.y+=.83;
       const pad=hit.orbRadius||0;
       if(ray.distanceSqToPoint(q)>(Math.sqrt(2.7)+pad)**2)return;
@@ -185,15 +186,18 @@ function createDuelBrain(G,bot,field){
   return {reset,update};
 }
 
-// The two sides share only the score. Each actor owns a controller, rig, and respawn timer.
+// A member waiting to respawn still counts towards the team's remaining roster.
 function createHarborDuel(G,makePlayer,makeCombat,academy,image){
   const T=G.THREE,field=createHarborField(G),realEnemies=G.enemies;
-  const HULL=200,GOAL=3,WAIT=2.35,$=id=>document.getElementById(id);
+  const HULL=200,LIVES=3,WAIT=2.35,$=id=>document.getElementById(id);
   const board=$('duel-board'),signal=$('duel-signal'),result=$('duel-result'),tags=$('squad-tags');
-  const scores=[0,0],scoreEls=[$('player-score'),$('bot-score')],rows=[$('blue-row'),$('red-row')];
+  const watch=$('duel-watch'),countEls=[$('player-score'),$('bot-score')],rows=[$('blue-row'),$('red-row')];
   const push=new T.Vector3(),point=new T.Vector3(),projected=new T.Vector3(),entryLook=new T.Vector3();
   const pool=[];
   let phase='off',elapsed=0,cue=0,winner=-1,savedMax=100,units=[],teams=[[],[]],format='';
+  const remaining=side=>teams[side].reduce((n,u)=>n+Number(!u.eliminated),0);
+  const lossesText=u=>u.losses+'/'+LIVES;
+  const sideName=side=>side?'对方':'我方';
   function botAt(i){
     if(pool[i])return pool[i];
     // Allocate a given seat only once. Its scene effects are cleared between games.
@@ -218,14 +222,14 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
   }
   // Each participant receives only the other side's targets, including for area effects.
   function opponents(source){
-    // Pace both AI teams for a three-point game, retaining solo values in a duel.
+    // Keep the original pacing for each lineup size.
     const pace=source.local?1:1/(1+.46*(units.length-2));
     const list=teams[1-source.team].map(other=>{
-      const target=makeDuelTarget(T,other.player,other.ctx.weapon.rig,source.player,
-        ()=>phase==='live'&&other.shield<=0,()=>knockout(other,source));
+      const target=makeDuelTarget(T,other,source.player,
+        ()=>phase==='live'&&!source.eliminated&&other.shield<=0,()=>knockout(other,source));
       const apply=target.damage;
       target.damage=amount=>apply(amount*pace);
-      target.unit=other;return target;
+      return target;
     });
     return {list,target:list[0],clear(){},spawn(){return null;},alert(){},update:updateBots,
       aliveCount(){return list.reduce((n,t)=>n+Number(t.alive),0);},
@@ -239,10 +243,11 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
   function notice(text,duration=.82){cue=duration;label(signal,text);signal.hidden=false;}
   function buildBoard(){
     tags.replaceChildren();rows.forEach(row=>row.replaceChildren());
-    label($('match-goal'),format+' · 抢三');
+    label($('match-goal'),format+' · 剩余人数');
     for(const u of units){
       const tile=document.createElement('div');tile.className='side-member'+(u.local?' controlled':'');
-      tile.innerHTML='<img alt=""><div><b></b><em></em></div><span><i></i></span>';
+      tile.innerHTML='<img alt=""><div><b></b><em></em><small class="life-count"></small></div><span><i></i></span>';
+      tile.setAttribute('role','group');u.counter=tile.querySelector('.life-count');
       tile.querySelector('img').src=image(u.profile.key,'face');tile.querySelector('b').textContent=u.local?'我':u.profile.short;
       u.tile=tile;u.hp=tile.querySelector('em');u.fill=tile.querySelector('i');rows[u.team].append(tile);
       if(!u.local){
@@ -253,12 +258,14 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     }
   }
   function status(){
-    for(let i=0;i<2;i++)label(scoreEls[i],String(scores[i]));
+    for(let i=0;i<2;i++)label(countEls[i],String(remaining(i)));
     for(const u of units){
       const p=u.player,hp=Math.max(0,Math.ceil(p.health));
-      const state=p.alive?String(hp):phase==='live'?Math.ceil(u.wait)+'s':'0';
-      if(u.last===state&&u.lastShield===(u.shield>0))continue;
-      u.last=state;u.lastShield=u.shield>0;
+      const state=u.eliminated?'出局':p.alive?String(hp):Math.ceil(u.wait)+'s';
+      if(u.last===state&&u.lastShield===(u.shield>0)&&u.lastLosses===u.losses)continue;
+      u.last=state;u.lastShield=u.shield>0;u.lastLosses=u.losses;
+      label(u.counter,lossesText(u));u.tile.classList.toggle('eliminated',u.eliminated);
+      u.tile.setAttribute('aria-label',u.profile.short+(u.local?'（我）':'')+'，失分 '+lossesText(u)+'，'+(p.alive?'耐久 '+hp:u.eliminated?'已出局':'复活倒计时 '+state));
       label(u.hp,state);u.tile.classList.toggle('fallen',!p.alive);u.tile.classList.toggle('shielded',u.shield>0);
       const value='scaleX('+hp/HULL+')';u.fill.style.transform=value;
       if(u.tag){u.tagBar.style.transform=value;u.tag.classList.toggle('shielded',u.shield>0);}
@@ -273,7 +280,7 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     for(const u of units){
       if(!u.tag)continue;
       const tag=u.tag;
-      if(!show||!u.player.alive){tag.hidden=true;continue;}
+      if(!show||!u.player.alive||u===watching){tag.hidden=true;continue;}
       u.ctx.weapon.rig.head.getWorldPosition(point);
       if(!G.physics.lineOfSight(camera.position,point)){tag.hidden=true;continue;}
       point.y+=.53;projected.copy(point).project(camera);
@@ -295,7 +302,7 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     if(phase==='off')return;
     for(const u of units)if(!u.local)u.ctx.events.emit('game:state',event);
     const pause=event.state!=='playing';board.hidden=tags.hidden=pause;
-    if(pause)signal.hidden=true;
+    if(pause)signal.hidden=watch.hidden=true;
   });
   function place(u,pos,facing,respawning=false){
     const p=u.player,w=u.ctx.weapon,dx=facing.x-pos.x,dz=facing.z-pos.z;
@@ -305,15 +312,15 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     w.reset();w.setVisible(true);if(!u.local)u.ctx.input.clear();p.update(0);w.update(0);
   }
   function start(){
-    phase='ready';elapsed=0;winner=-1;scores.fill(0);
+    phase='ready';elapsed=0;winner=-1;stopWatching();
     result.hidden=true;document.body.classList.remove('duel-finished');
     G.game.start({skipIntro:true});G.fx.clear?.();
     for(const u of units){
-      u.points=0;u.ctx.combat.reset();
+      u.losses=0;u.kills=0;u.ctx.combat.reset();
       place(u,field.home(u.team,u.seat),field.homes[1-u.team]);
     }
     for(const u of units)if(!u.local){u.ctx.enemies.target=null;choose(u);}
-    G.hud.setMarkers([]);G.hud.setPrompt(null);G.hud.clearRadio();G.hud.message('',0);G.hud.setObjective('先得 3 分的队伍获胜');
+    G.hud.setMarkers([]);G.hud.setPrompt(null);G.hud.clearRadio();G.hud.message('',0);G.hud.setObjective('每人 3 次机会，淘汰对方全员');
     board.hidden=tags.hidden=false;notice('3',2.4);status();
     G.audio.setIntensity?.(.42);$('view').focus({preventScroll:true});
   }
@@ -323,7 +330,9 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     teams=lineup.map((group,team)=>group.map((profile,seat)=>{
       const local=n===0,ctx=local?G:botAt(n-1),rig=rigs[n++];
       if(!local){ctx.weapon.equip(rig,profile);G.weapon.actorStage.add(ctx.weapon.actorGroup);}
-      const unit={local,team,seat,profile,ctx,player:ctx.player,wait:0,shield:0};units.push(unit);return unit;
+      const unit={local,team,seat,profile,ctx,player:ctx.player,wait:0,shield:0,losses:0,kills:0,
+        get eliminated(){return this.losses>=LIVES;}};
+      units.push(unit);return unit;
     }));
     for(const u of units){
       u.ctx.enemies=opponents(u);
@@ -344,42 +353,57 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     if(best!==foes.target){foes.target=best;if(best)u.brain.reset();else ctx.input.clear();}
     u.rethink=.24+.13*G.rng();
   }
-  function finish(scorer){
-    winner=scorer.team;phase='ending';notice(winner?'对方获胜':'我方获胜',.92);
+  function finish(lastOut,source){
+    winner=1-lastOut.team;phase='ending';notice(sideName(winner)+'获胜',.92);
     for(const u of units){u.player.enabled=false;u.player.invulnerable=true;if(!u.local)u.ctx.input.clear();}
+    result.classList.toggle('clear',winner===0);
     label($('result-title'),winner?'对战落败':'对战胜利');
-    label($('result-cause'),(winner?'对方':'我方')+'先得 3 分，'+scorer.profile.short+'拿下最后一分。');
-    label(result.querySelector('.result-kicker'),'夏莱街区　/　'+format+' 抢三');
+    label($('result-cause'),lastOut.profile.short+' 失分 '+lossesText(lastOut)+'，'+sideName(lastOut.team)+'全员出局。');
+    label(result.querySelector('.result-kicker'),'夏莱街区　/　'+format+' 逐人三命');
     teams.forEach((group,side)=>{
       const box=$('result-side-'+side);box.replaceChildren();
       const top=document.createElement('div');top.className='side-tally';top.innerHTML='<span></span><b></b>';
-      top.firstChild.textContent=side?'对方':'我方';top.lastChild.textContent=scores[side]+' 分';box.append(top);
+      top.firstChild.textContent=sideName(side);top.lastChild.textContent=side===winner?'剩 '+remaining(side)+' 人':'全员出局';box.append(top);
       for(const u of group){
-        const row=document.createElement('div');row.className='side-record';row.innerHTML='<img alt=""><span></span><b></b>';
+        const row=document.createElement('div');row.className='side-record';row.classList.toggle('eliminated',u.eliminated);
+        row.innerHTML='<img alt=""><span></span><b><small></small><small></small></b>';
         row.firstChild.src=image(u.profile.key,'face');row.children[1].textContent=u.profile.short+(u.local?' · 我':'');
-        row.lastChild.textContent=u.points;row.lastChild.title='个人得分';box.append(row);
+        row.lastChild.firstChild.textContent='击倒 '+u.kills;
+        row.lastChild.lastChild.textContent='失分 '+lossesText(u);box.append(row);
       }
     });
-    academy.voice(scorer.profile.key,'win');
+    const speaker=source??teams[winner].find(u=>!u.eliminated);
+    academy.voice(speaker.profile.key,'win');
   }
   function knockout(u,source){
-    if(phase!=='live'||u.wait>0)return;
-    u.player.enabled=false;u.wait=WAIT;u.shield=0;if(!u.local)u.ctx.input.clear();
-    if(source){
-      source.points++;scores[source.team]++;
-      if(scores[source.team]===GOAL)finish(source);
-      else notice((source.team?'对方':'我方')+' +1　'+(source.local?'你':source.profile.short)+' 击倒 '+(u.local?'你':u.profile.short));
-    }else if(u.local)notice('场地损伤 · 本次不计分');
+    if(phase!=='live'||u.player.alive||u.wait>0||u.eliminated)return;
+    u.losses++;
+    if(source)source.kills++;
+    u.player.enabled=false;u.wait=u.eliminated?0:WAIT;u.shield=0;
+    if(!u.local){u.ctx.input.clear();u.ctx.enemies.target=null;u.tag.hidden=true;}
+    const name=u.local?'你':sideName(u.team)+u.profile.short;
+    if(u.eliminated){
+      if(u.local){
+        // The local renderer also draws every other member. Hide only our own model.
+        G.weapon.actorGroup.visible=G.weapon.root.visible=false;G.weapon.clearProjectiles();
+      }else u.ctx.weapon.setVisible(false);
+      if(!remaining(u.team))finish(u,source);
+      else notice(name+'已出局　'+sideName(u.team)+'还剩 '+remaining(u.team)+' 人',1.2);
+    }else{
+      const actor=source?(source.local?'你':sideName(source.team)+source.profile.short):'';
+      notice((actor?actor+' 击倒 '+name:name+' 因场地损伤倒地')+'　失分 '+lossesText(u));
+    }
     status();
   }
   function respawn(u){
-    const living=units.filter(v=>v!==u&&v.player.alive);
+    if(phase!=='live'||u.eliminated||u.wait>0||u.player.alive)return;
+    const living=units.filter(v=>!v.eliminated&&v.player.alive);
     const rivals=living.filter(v=>v.team!==u.team).map(v=>v.player);
     const pos=field.respawnPosition(rivals,u.player,living.map(v=>v.player),u.team);
     const goal=rivals.sort((a,b)=>pos.distanceToSquared(a.pos)-pos.distanceToSquared(b.pos))[0]?.pos??field.homes[1-u.team];
     field.nextStep(pos,goal,entryLook);
     place(u,pos,entryLook.distanceToSquared(pos)>.5?entryLook:goal,true);
-    if(u.local)notice('已复活',.62);
+    if(u.local)notice('已复活　剩余 '+(LIVES-u.losses)+' 次机会',.85);
     else{u.ctx.enemies.target=null;choose(u);}
   }
   function tick(dt){
@@ -391,9 +415,12 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     }else if(phase==='live'){
       elapsed+=dt;signal.hidden=cue<=0;
       for(const u of units){
+        if(phase!=='live')break;
+        if(u.eliminated)continue;
         if(!u.player.alive){
-          if(!u.wait)knockout(u,null);
-          u.wait-=dt;if(u.wait<=0)respawn(u);
+          // A fall outside of the normal hit callback costs a life, but awards no kill.
+          if(!u.wait){knockout(u,null);continue;}
+          u.wait=Math.max(0,u.wait-dt);if(!u.wait)respawn(u);
           else if(u.local&&cue<=0){signal.hidden=false;label(signal,'复活倒计时　'+u.wait.toFixed(1)+' s');}
         }else if(u.shield>0){u.shield=Math.max(0,u.shield-dt);u.player.invulnerable=u.shield>0;}
       }
@@ -403,10 +430,42 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     }
     status();
   }
+  // Follow a surviving teammate from behind. Keep the last view if everyone is waiting.
+  const watchOffset=new T.Vector3(),watchPosition=new T.Vector3(),watchRotation=new T.Quaternion();
+  let watching=null,hasWatchView=false;
+  function stopWatching(){
+    watching=null;hasWatchView=false;watch.hidden=true;document.body.classList.remove('spectating');
+  }
+  function updateWatch(dt){
+    if(!units[0].eliminated||(!hasWatchView&&phase!=='live'))return;
+    const cam=G.camera,previous=watching;
+    if(!watching?.player.alive)watching=teams[0].find(u=>!u.eliminated&&u.player.alive);
+    if(watching){
+      const p=watching.player;
+      if(previous!==watching)watchRotation.copy(watching.ctx.camera.quaternion);
+      else watchRotation.slerp(watching.ctx.camera.quaternion,1-Math.exp(-dt*9));
+      watchOffset.set(.68,.52,3.45).applyQuaternion(watchRotation);
+      const distance=watchOffset.length();watchOffset.normalize();
+      const wall=G.physics.raycast(p.eye,watchOffset,distance+.15);
+      watchPosition.copy(p.eye).addScaledVector(watchOffset,wall?Math.max(.04,wall.dist-.15):distance);
+    }else if(!hasWatchView){
+      watchPosition.copy(G.player.eye);watchRotation.setFromEuler(new T.Euler(0,G.player.yaw,0,'YXZ'));
+    }
+    hasWatchView=true;
+    cam.position.copy(watchPosition);cam.quaternion.copy(watchRotation);
+    const fov=Number(G.params.fov)||G.player.baseFov;
+    if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix();}
+    cam.updateMatrixWorld(true);
+    const post=G.render.post;post.damage=post.lowHealth=post.ads=0;
+    if(phase==='live'){
+      document.body.classList.add('spectating');watch.hidden=false;
+      label(watch,watching?'你已出局　·　观战 '+watching.profile.short:'你已出局　·　等待队友复活');
+    }else watch.hidden=true;
+  }
   function updateBots(dt){
     if(phase==='off'||phase==='result')return;
     for(const u of units){
-      if(u.local)continue;
+      if(u.local||u.eliminated)continue;
       const bot=u.ctx;
       if(phase==='live'&&u.player.alive){
         u.rethink-=dt;if(u.rethink<=0||!bot.enemies.target?.alive)choose(u);
@@ -414,11 +473,11 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
       }else bot.input.clear();
       bot.player.update(dt);bot.weapon.update(dt);
     }
-    status();updateTags();
+    updateWatch(dt);status();updateTags();
   }
   function end(){
     if(phase==='off')return;
-    phase='off';G.enemies=realEnemies;G.player.maxHealth=savedMax;
+    phase='off';stopWatching();G.enemies=realEnemies;G.player.maxHealth=savedMax;
     G.player.invulnerable=false;G.weapon.clearProjectiles();
     for(const u of units)if(!u.local){
       const bot=u.ctx;bot.input.clear();bot.enemies=null;
@@ -432,8 +491,8 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
   $('duel-again').onclick=rematch;$('duel-select').onclick=()=>academy.showRoster();
   function separate(p,height){
     if(phase!=='live'||!p.alive)return;
-    for(const {player:other} of units){
-      if(p===other||!other.alive||Math.abs(p.pos.y-other.pos.y)>1.25)continue;
+    for(const {player:other,eliminated} of units){
+      if(eliminated||p===other||!other.alive||Math.abs(p.pos.y-other.pos.y)>1.25)continue;
       push.subVectors(p.pos,other.pos);push.y=0;const d=push.length();if(d>=.8)continue;
       if(d<.001)push.set(Math.sin(p.yaw),0,Math.cos(p.yaw));else push.multiplyScalar(1/d);
       const into=p.vel.dot(push);if(into<0)p.vel.addScaledVector(push,-into);
@@ -443,5 +502,5 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
   return {begin,end,tick,rematch,separate,get active(){return phase!=='off';},get phase(){return phase;},get elapsed(){return elapsed;},
     prepare(depth,cam){for(const u of units)if(!u.local)u.ctx.weapon.prepareActor(depth,cam);},
     holds(rig){return units.some(u=>u.ctx.weapon.rig===rig);},
-    winning(ctx){return phase==='ending'&&teams[winner].some(u=>u.ctx===ctx);}};
+    winning(ctx){return phase==='ending'&&teams[winner].some(u=>!u.eliminated&&u.ctx===ctx);}};
 }

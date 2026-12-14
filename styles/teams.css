@@ -40,26 +40,69 @@
 @media(max-height:416px) and (orientation:landscape){#roster .gear-stats{display:none}#roster .equip-sheet{padding-block:4px}#roster .ba-load{gap:4px}}
 @media(max-height:355px) and (orientation:landscape){#roster .equip-sheet{display:none}#roster .ba-load{gap:3px}#app .vs-panel{padding-block:4px}#roster .vs-slot img{height:26px}}
 @media(orientation:portrait) and (max-width:790px),(max-width:540px){#roster .vs-panel{order:1;font-size:clamp(11px,2.8vw,14px);padding:8px 7px;gap:7px}#roster .preferences{order:2}#roster .equip-sheet{order:3}#roster .vs-slot img{height:32px}#roster .vs-team{padding:.38em}#roster .dock-nav{width:100%}#app .vs-modes button,.format-extra{min-height:32px}}
-/* Team scorebar and result */
-#app #duel-board{--team:#68e2ff;--hp:#8cefff;left:50%;width:min(590px,56%);gap:5px;align-items:stretch;grid-template-columns:1fr auto 1fr}
+#duel-rule{margin:0;text-align:center;font:600 clamp(11px,.96em,15px)/1.35 var(--f-label);color:var(--tip)}
+@media(max-height:420px) and (orientation:landscape){#duel-rule{display:none}}
+
+/* 逐人三命：中央显示剩余人数，个人失分与耐久分开。 */
+#app #duel-board{--team:#68e2ff;--hp:#8cefff;left:50%;width:min(590px,56%);gap:5px;align-items:stretch;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);container:duel / inline-size}
 #app #duel-board .away{--hp:#ff9ea4}
 #app .score-side{display:flex;justify-content:end;min-width:0;gap:3px;align-items:stretch}
 #app .score-side.away{flex-direction:row-reverse}
-#app .side-member{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;position:relative;padding:5px 6px 7px;gap:4px;isolation:isolate;color:white;flex:1;max-width:137px;min-width:0}
+#app .side-member{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;position:relative;padding:4px 4px 8px;gap:3px;isolation:isolate;color:white;flex:1;max-width:137px;min-width:0;container:member / inline-size}
 #app .side-member:before{content:'';position:absolute;inset:0;transform:skewX(-8deg);background:linear-gradient(115deg,#254970f7,#1c3354ed);border-radius:4px;z-index:-1}
 #app .away .side-member:before{background:linear-gradient(115deg,#673d5ef7,#482945ed)}
-#app .side-member>img{width:clamp(24px,2.5vw,36px);height:35px;border-radius:3px;object-fit:cover;background:#e5faff;border:1px solid #f9ffffb0}
-#app .side-member>div{min-width:0;text-align:center}
-#app .side-member b{font:700 clamp(10px,.85vw,13px)/1.35 var(--f-label);display:block;white-space:nowrap}
-#app .side-member em{font:850 italic 15px/1.1 Arial;color:var(--hp);display:block}
+#app .side-member>img{width:30px;height:40px;border-radius:3px;object-fit:cover;background:#e5faff;border:1px solid #f9ffffb0}
+#app .side-member>div{min-width:0;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}
+#app .side-member b{font:700 11px/1.25 var(--f-label);display:block;overflow:hidden;text-overflow:ellipsis}
+#app .side-member em{font:850 italic 15px/1.1 Arial,var(--f-label);color:var(--hp);display:block}
+#app .side-member .life-count{display:block;width:fit-content;margin:1px auto 0;padding:0 3px;border-radius:3px;background:#0a142e80;color:#fff;font:700 11px/1.2 Arial;letter-spacing:.04em}
+#app .side-member .life-count:empty{display:none}
 #app .side-member>span,.squad-tag>span{display:block;overflow:hidden;position:absolute;bottom:2px;left:2px;right:7px;height:4px;background:#ffffff46;border-radius:1px;transform:skewX(-9deg)}
 #app .side-member>span i,.squad-tag>span i{display:block;height:100%;background:var(--hp);transform-origin:left;transition:transform 110ms linear}
 #app .side-member.controlled b{color:#ffe278}
-#app .side-member.fallen img{filter:grayscale(1);opacity:.57}
+#app .side-member.controlled img{border-color:#ffe053}
+#app .side-member.fallen img,#app .side-member.eliminated img{filter:grayscale(1);opacity:.57}
 #app .side-member.shielded:before{box-shadow:inset 0 0 0 1px #fff7ae}
-#app #duel-board .round-score{padding:5px 10px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+#app .side-member.eliminated:before{background:#293547ed;box-shadow:inset 0 2px var(--team)}
+#app .side-member.eliminated em{font:700 11px/1.45 var(--f-label);color:#e1e6ee}
+#app .side-member.eliminated .life-count{background:#ffe2e2;color:#872b41}
+#app .side-member.eliminated>span{display:none}
+#app #duel-board .round-score{padding:5px 9px;display:flex;flex-direction:column;justify-content:center}
 #app #duel-board .round-score span{font-size:11px;letter-spacing:.02em}
 #app #duel-board .round-score b{font-size:24px}
+@media(max-width:1180px),(max-height:590px){#app #duel-board{width:min(510px,61%)}}
+@media(max-width:820px){#app #duel-board{width:69%}}
+/* 触屏对战可能旋转整个画面。按面板实际宽度排版，并给右侧暂停键留空。 */
+#app.touch-session #duel-board{left:calc(50% + (var(--sal) - var(--sar) - 60px)/2);width:min(540px,calc(100% - var(--sal) - var(--sar) - 80px))}
+@container duel (max-width:560px){
+  #app .side-member{padding:3px 3px 6px;gap:2px;max-width:104px}
+  #app .side-member>span{height:3px}
+  #app #duel-board .round-score{padding:3px 5px}
+  #app #duel-board .round-score span{font-size:10px;letter-spacing:0}
+  #app #duel-board .round-score b{font-size:20px}
+}
+@container duel (max-width:400px){
+  #app .score-side{gap:2px}
+  #app .side-member{padding-inline:1px;gap:1px}
+  #app #duel-board .round-score span{max-width:4.2em;white-space:normal;word-break:keep-all;line-height:1.15}
+  #app #duel-board .round-score b{font-size:17px}
+}
+@container member (max-width:68px){
+  #app .side-member>img{width:23px;height:33px}
+  #app .side-member b{font-size:10px}
+  #app .side-member em{font-size:13px}
+  #app .side-member .life-count{font-size:10px;padding-inline:2px}
+}
+@container member (max-width:55px){
+  #app .side-member>img{width:18px;height:25px}
+  #app .side-member b{display:none}
+  #app .side-member em,#app .side-member.eliminated em{font-size:11px;line-height:1.2}
+}
+@container member (max-width:43px){
+  #app .side-member>img,#app .side-member>div{grid-column:1/-1;justify-self:center}
+  #app .side-member>img{height:18px}
+  #app .side-member.eliminated em{font-size:10px}
+}
 #app #duel-signal{top:23%;font-size:clamp(16px,2.42vh,30px);max-width:96%}
 #app #squad-tags{position:absolute;inset:0;z-index:24;pointer-events:none;overflow:hidden;font-family:var(--f-label)}
 .squad-tag{--hp:#65eeff;position:absolute;transform:translate(-50%,-100%);min-width:50px;padding:2px 7px 6px;text-align:center;font:700 clamp(10px,1.35vh,14px) var(--f-label);color:#fff;background:#154f75df;border-radius:4px;box-shadow:0 1px 4px #17244366;white-space:nowrap}
@@ -67,18 +110,33 @@
 .squad-tag:after{content:'';position:absolute;left:50%;bottom:-5px;transform:translateX(-50%);border:5px solid transparent;border-top-color:var(--hp);border-bottom:0}
 .squad-tag>span{bottom:2px;left:3px;right:3px;height:3px;transform:none}
 .squad-tag.shielded{box-shadow:0 0 0 1px #fff9ae}
-#app .team-results{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:9px;align-items:center;font-size:15px}
+
+/* 队伍结算：队名与剩余人数在表头，击倒和失分逐人列出。 */
+#app #duel-result{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+#app .team-results{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:9px;align-items:center;font-size:15px;container:results / inline-size}
 #app .team-results>div{background:#fff;border-radius:6px;box-shadow:0 2px 6px #30516925;overflow:hidden;align-self:stretch}
-#app .side-tally,#app .side-record{display:flex;align-items:center;padding:.3em .65em;gap:.48em;text-align:left;font-weight:750;white-space:nowrap}
-#app .side-tally{background:var(--panel);color:var(--ink);border-bottom:2px solid var(--team)}
+#app .side-tally,#app .side-record{display:flex;align-items:center;padding:.3em .55em;gap:.4em;text-align:left;font-weight:750;font-variant-numeric:tabular-nums}
+#app .side-tally{background:var(--panel);color:var(--ink);border-bottom:2px solid var(--team);white-space:nowrap}
 #app .side-record+.side-record{border-top:1px solid #e5edf6}
-#app .side-record img{width:2.25em;height:2.25em;border-radius:4px;background:var(--panel);object-fit:cover}
-#app .side-tally b,#app .side-record b{font-weight:900;margin-left:auto;color:var(--ink)}
-#app .side-record b{font:850 italic 1.2em Arial}
-#app .side-record span{font-size:.92em}
-@media(max-width:1180px),(max-height:590px){#app .side-member{padding:3px 4px 6px;gap:2px}#app .side-member>img{width:26px;height:29px}#app .side-member em{font-size:12px}#app #duel-board .round-score{padding:4px 6px}#app #duel-board .round-score b{font-size:20px}#app #duel-board .round-score span{font-size:9px}#app #duel-board{width:min(510px,61%)}}
-#app.touch-session #duel-board{left:43%;width:min(497px,65%)}
-@media(max-width:820px),(max-height:455px),(orientation:portrait){#app #duel-board{gap:3px;width:69%}#app .score-side{gap:2px}#app .side-member{padding:3px 3px 6px;gap:1px;max-width:95px}#app .side-member b{font-size:9px}#app .side-member em{font-size:11px}#app .side-member>img{width:22px;height:26px}#app .side-member>span{height:3px}#app .team-results{font-size:12px;gap:6px}#app .side-tally,#app .side-record{padding:.25em .42em}#app .squad-tag{min-width:39px;font-size:9px;padding-inline:4px}#app #duel-signal{top:25%;font-size:15px}}
-@media(max-width:700px),(orientation:portrait){#app .side-member{display:flex;justify-content:space-evenly}#app .side-member b{display:none}#app .side-member>img{width:19px;height:22px}#app .side-member em{font-size:10px}#app .side-member.controlled img{border-color:#ffe053}#app #duel-board .round-score b{font-size:17px}#app #duel-board .round-score span{font-size:8px}#app #duel-board .round-score{padding:3px 4px}}
-@media(max-height:420px){#app .result-sheet{padding-block:10px}#app .result-sheet h2{font-size:25px;margin-block:4px}#app .result-actions{margin-top:6px}#app .side-record img{width:1.95em;height:1.95em}}
-@media(max-width:490px){#app .team-results{font-size:11px;gap:4px}#app .result-sheet{padding-inline:13px}#app .side-record{gap:.25em}}
+#app .side-record img{width:2.25em;height:2.25em;border-radius:4px;background:var(--panel);object-fit:cover;flex:none}
+#app .side-tally b,#app .side-record b{font-weight:850;margin-left:auto;color:var(--ink);white-space:nowrap}
+#app .side-record span{font-size:.94em;min-width:0;overflow-wrap:anywhere}
+#app .side-record b{display:grid;justify-items:end;line-height:1.28}
+#app .side-record b>small{font-size:max(11px,.87em)}
+#app .side-record b>small+small{color:#506784;font-weight:650}
+@media(max-width:820px),(max-height:610px),(orientation:portrait){
+  #app .team-results{font-size:12px;gap:6px}
+  #app .side-tally,#app .side-record{padding:.25em .42em}
+  #app .squad-tag{min-width:39px;font-size:9px;padding-inline:4px}
+  #app #duel-signal{top:25%;font-size:15px}
+}
+@media(max-height:420px),(max-width:420px){
+  #app #duel-result .result-sheet{padding:9px 12px;width:min(426px,98%)}
+  #app #duel-result .result-sheet h2{font-size:25px;margin-block:4px}
+  #app .result-actions{margin-top:6px;gap:10px}
+  #app .side-record img{width:1.95em;height:1.95em}
+}
+@container results (max-width:350px){
+  #app .side-record{display:grid;grid-template-columns:auto minmax(0,1fr);gap:.25em .4em;padding:.4em}
+  #app .side-record b{grid-column:1/-1;display:flex;justify-content:space-between;margin:0;gap:.25em;flex-wrap:wrap}
+}

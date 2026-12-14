@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>第一幕 · 夏莱争夺战 ｜ D.U. 都市区 · 组队抢三</title>
-<meta name="description" content="第一幕 · 夏莱争夺战。在 D.U. 都市区编成小队，体验九种人数搭配、组队抢三、剧情任务和自由试射。非官方同人游戏。">
+<title>第一幕 · 夏莱争夺战 ｜ D.U. 都市区 · 逐人三命</title>
+<meta name="description" content="第一幕 · 夏莱争夺战。在 D.U. 都市区体验逐人三命对战。九种人数搭配，每名角色 3 次机会，对方全员淘汰即获胜。另有剧情任务和自由试射。非官方同人游戏。">
 <meta name="theme-color" content="#234669">
 <link rel="icon" type="image/svg+xml" href="./assets/ui/mark.svg">
 <link rel="preload" as="image" href="./assets/city/cover.webp">
 <link rel="preload" as="image" href="./assets/art/Yuuka.webp">
 <script src="./src/startup.js"></script>
 <link rel="stylesheet" href="./styles/base.css">
-<link rel="stylesheet" href="./styles/academy.css">
-<link rel="stylesheet" href="./styles/teams.css">
+<link rel="stylesheet" href="./styles/academy.css?v=lives-1">
+<link rel="stylesheet" href="./styles/teams.css?v=lives-1">
 <link rel="stylesheet" href="./styles/site.css">
 
 <script defer src="./vendor/motion.js"></script>
@@ -27,9 +27,9 @@
 <script src="./src/first-person.js" defer data-game></script>
 <script src="./src/gameplay.js" defer data-game></script>
 <script src="./src/city.js" defer data-game></script>
-<script src="./src/teams.js" defer data-game></script>
+<script src="./src/teams.js?v=lives-1" defer data-game></script>
 <script src="./src/touch.js" defer data-game></script>
-<script src="./src/roster.js" defer data-game></script>
+<script src="./src/roster.js?v=lives-1" defer data-game></script>
 <script src="./vendor/runtime.js" defer data-game></script>
 </head>
 <body class="port-skin">
@@ -88,9 +88,9 @@
           <b>视角</b><div class="camera-pick" role="group" aria-label="视角"><button type="button" data-camera="eye" aria-pressed="true">第一人称</button><button type="button" data-camera="follow" aria-pressed="false">肩后视角</button></div>
         </section>
       </div>
-      <section class="vs-panel" aria-label="组队抢三">
+      <section class="vs-panel" aria-label="逐人三命" aria-describedby="duel-rule">
         <div class="vs-modes" role="group" aria-label="选择双方人数">
-          <strong>组队抢三</strong>
+          <strong>逐人三命</strong>
           <button type="button" data-format="1v1">1v1</button><button type="button" data-format="1v2">1v2</button><button type="button" data-format="1v3">1v3</button><button type="button" data-format="2v2">2v2</button><button type="button" data-format="3v3">3v3</button>
           <label class="format-extra"><span>更多</span><select id="format-extra" aria-label="更多对战人数"><option value="" disabled>更多组合</option><option>2v1</option><option>2v3</option><option>3v1</option><option>3v2</option></select></label>
         </div>
@@ -99,6 +99,7 @@
           <em>VS</em>
           <div class="vs-team away" id="red-picks" role="group" aria-label="对方阵容"></div>
         </div>
+        <p id="duel-rule">每名角色 3 次机会，对方全员淘汰即获胜。</p>
       </section>
 
     </div>
@@ -133,16 +134,20 @@
   <div id="fp-aim" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b><em></em></div>
   <div class="fp-help"><span><kbd>右键</kbd> 瞄准</span><span><kbd>R</kbd> 换弹</span><span><kbd>Tab</kbd> 换人</span></div>
 </section>
-<div id="duel-board" aria-label="团队比分" hidden>
-  <div class="score-side" id="blue-row" aria-label="我方"></div>
-  <div class="round-score" aria-live="polite" aria-atomic="true"><span id="match-goal"></span><div><b id="player-score" aria-label="我方得分">0</b><i aria-hidden="true">–</i><b id="bot-score" aria-label="对方得分">0</b></div></div>
-  <div class="score-side away" id="red-row" aria-label="对方"></div>
+<div id="duel-board" role="group" aria-label="逐人三命，双方剩余人数与个人失分" hidden>
+  <div class="score-side" id="blue-row" role="group" aria-label="我方成员"></div>
+  <div class="round-score" aria-live="polite" aria-atomic="true"><span id="match-goal">剩余人数</span><div><b id="player-score" aria-label="我方剩余人数">0</b><i aria-hidden="true">–</i><b id="bot-score" aria-label="对方剩余人数">0</b></div></div>
+  <div class="score-side away" id="red-row" role="group" aria-label="对方成员"></div>
 </div>
 <div id="squad-tags" aria-hidden="true" hidden></div>
 <div id="duel-signal" hidden aria-live="polite"></div>
-<section id="duel-result" hidden aria-label="团队对战结果"><div class="result-sheet">
+<div id="duel-watch" role="status" hidden></div>
+<section id="duel-result" hidden aria-label="逐人三命对战结果"><div class="result-sheet">
   <span class="result-kicker"></span><h2 id="result-title"></h2><p id="result-cause"></p>
-  <div class="team-results"><div id="result-side-0"></div><i>VS</i><div id="result-side-1" class="away"></div></div>
+  <div class="team-results" role="group" aria-label="剩余人数、个人击倒与失分">
+    <div id="result-side-0" role="group" aria-label="我方战绩"></div><i aria-hidden="true">VS</i>
+    <div id="result-side-1" class="away" role="group" aria-label="对方战绩"></div>
+  </div>
   <div class="result-actions"><button class="ba-button ba-button--white" id="duel-select">返回编成</button><button class="ba-button ba-button--accent" id="duel-again">再战一局  »</button></div>
 </div></section>
 
