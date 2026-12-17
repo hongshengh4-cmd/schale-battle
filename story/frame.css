@@ -1,0 +1,137 @@
+#roster #fp-start,#roster #sortie,.story-solo #roster .vs-panel,[data-act=fullscreen],[data-row=fs]{display:none!important}
+#roster .deploy-actions{width:27%;min-width:140px;max-width:380px}
+#roster .deploy-actions #duel-start{font-weight:900}
+.story-mode{display:flex;align-items:center;justify-content:space-between;line-height:1.5;gap:6px}
+.story-mode strong{padding:1px 12px 2px;color:#173e68;display:inline-block;position:relative;isolation:isolate;font:900 1.16em/1.35 "Microsoft YaHei",sans-serif}
+.story-mode strong:before{position:absolute;content:'';inset:65% 7px 1px;transform:skew(-20deg);background:#ffdf50;z-index:-1}
+.story-mode span{font-size:.96em;color:#4b6e94;font-weight:600;margin-right:4px}
+#roster .crew-card:disabled{cursor:not-allowed;opacity:1;translate:0;scale:1;box-shadow:none;background:#d5e5f2;border-color:#b8ccde}
+#roster .crew-card:disabled .picture{filter:grayscale(.68) brightness(.76)}
+#roster .crew-card:disabled strong{background:#cfdfec;color:#3d5674}
+#roster .crew-card .reserved{position:absolute;display:block;z-index:4;top:1px;right:1px;font-size:clamp(12px,2.35vh,20px);width:1.25em;height:1.25em;background:#183b62;border-radius:4px;box-shadow:0 0 0 1px #fff9}
+.reserved:before,.reserved:after{content:"";position:absolute;box-sizing:border-box;left:50%;translate:-50% 0}
+.reserved:before{border:1.7px solid white;top:17%;width:45%;height:50%;border-radius:1em}
+.reserved:after{width:63%;height:43%;background:white;bottom:16%;border-radius:1.5px}
+#roster .players{gap:3px;justify-content:center;flex-direction:row;padding:4px;align-items:stretch}
+.player-seat{flex:1;display:grid;position:relative;gap:0 4px;align-items:center;grid-template-columns:auto minmax(0,1fr);padding:2px 3px 2px 1px;min-width:0;color:var(--ink);background:#ffffffed;border-radius:4px;overflow:hidden;box-shadow:0 1px 3px #2140611f}
+.player-seat img{grid-row:1/3;width:clamp(24px,4.8vh,42px);height:clamp(29px,5vh,44px);object-fit:cover;border-radius:3px}
+.player-seat b,.player-seat small{display:block;text-align:center;line-height:1.22;font-size:clamp(11px,1.55vh,15px);letter-spacing:0;white-space:nowrap}
+.player-seat b{font-weight:850}
+.player-seat.long-name b{font-size:clamp(10px,1.32vh,12px)}
+.player-seat small{font-size:clamp(10px,1.3vh,13px);color:#4c6281;font-weight:600}
+.player-seat.self{background:#234d77;color:white;box-shadow:inset 0 -2px #fedb43}
+.player-seat.self b{color:#ffe56d}
+.player-seat.self small{color:#effaff}
+@container(max-width:590px){
+ #roster .players{padding:3px;gap:2px}
+ .player-seat{padding:1px;column-gap:1px}
+ .player-seat img{width:23px;height:30px}
+ .player-seat b{font-size:11px}
+ .player-seat small{font-size:10px}
+ .player-seat.long-name b{font-size:10px;white-space:normal;text-wrap:balance}
+}
+@container(max-width:470px){
+ .player-seat.long-name{display:flex;flex-direction:column;justify-content:center}
+ .player-seat.long-name b{white-space:nowrap;font-size:10px}
+ .player-seat.long-name img{display:none}
+ .player-seat.long-name small{font-size:10px}
+}
+@container(max-width:397px){
+ #roster .players{gap:2px;padding:2px}
+ .player-seat{padding:0;gap:0;display:flex;flex-direction:column;justify-content:center}
+ .player-seat img{width:min(100%,45px);height:22px;object-position:50% 38%}
+ .player-seat b,.player-seat.long-name b{font-size:10px;line-height:1.4;white-space:nowrap}
+ .player-seat:not(.long-name) small{display:none}
+ .player-seat.long-name b{white-space:normal}
+}
+@container(max-width:350px){
+ .player-seat.long-name img{display:none}
+ .player-seat.long-name b{white-space:normal}
+}
+@media (orientation:landscape) and (max-height:440px){
+ .story-mode strong,.story-mode span{font-size:11px}
+ #roster .deploy-actions{min-width:125px}
+ #roster .crew-card .reserved{font-size:12px}
+ #app .vs-panel{gap:3px;padding:4px 6px}
+}
+@media (orientation:landscape) and (max-height:360px){
+ #roster .crew-card,#roster .random-student{height:clamp(37px,13vh,46px)}
+ #roster .ba-load{gap:4px;padding-block:3px}
+}
+@media (orientation:landscape) and (max-height:303px){
+ #app{--head:33px;--feet:42px}
+ #roster .ba-stage .ba-load{gap:3px}
+ #roster .crew-cards{row-gap:3px}
+ #roster .preferences{min-height:22px}
+ #roster .gear-stats,#roster .equip-sheet{display:none}
+}
+/* One row for the player, one for the two counters. Size the strip to the actual team count. */
+#app #duel-board{
+ --cell:90px;--center:64px;--portrait:25px;--photoH:30px;--name:13px;--num:13px;--loss:11px;
+ --teamW:calc(var(--cell) * 3 + 12px);
+ width:min(calc(2 * var(--teamW) + var(--center) + 8px),calc(100% - 190px));
+ grid-template-columns:minmax(0,1fr) var(--center) minmax(0,1fr);gap:4px;
+ top:calc(var(--sat) + 7px);filter:drop-shadow(0 2px 3px #13284044)
+}
+#app #duel-board:not(:has(.side-member:nth-child(3))){--teamW:calc(var(--cell) * 2 + 9px)}
+#app #duel-board:not(:has(.side-member:nth-child(2))){--teamW:calc(var(--cell) + 6px)}
+#app #duel-board .score-side{padding-inline:3px;gap:3px}
+#app #duel-board .side-member{max-width:var(--cell);grid-template-columns:auto minmax(0,1fr);gap:2px;padding:3px 3px 6px;align-items:center}
+#app #duel-board .side-member>img{grid-column:1;width:var(--portrait);height:var(--photoH);object-position:50% 38%}
+#app #duel-board .side-member>div{display:grid;grid-column:2;justify-self:stretch;align-items:center;grid-template-columns:auto auto;justify-content:center;gap:1px 3px}
+#app #duel-board .side-member b{display:block;grid-column:1/-1;font-size:var(--name);font-weight:800;line-height:1.1;letter-spacing:0}
+#app #duel-board .side-member.long-name b{font-size:min(11px,var(--name))}
+#app #duel-board .side-member em{font-size:var(--num);line-height:1.1}
+#app #duel-board .side-member.eliminated em{font-size:11px}
+#app #duel-board .side-member .life-count{font-size:var(--loss);line-height:1.15;margin:0;padding:0 2px;letter-spacing:0}
+#app #duel-board .side-member>span{left:2px;right:5px;bottom:2px;height:3px}
+#app #duel-board .round-score{padding:2px 1px 4px;gap:1px}
+#app #duel-board .round-score span{font-size:11px;line-height:1.1;letter-spacing:0;white-space:nowrap;max-width:none;margin:auto}
+#app #duel-board .round-score b{font-size:19px;line-height:1}
+@media(max-width:1220px){
+ .in-duel #app:not(.touch-session) #fp-tips{top:calc(54px + var(--sat));right:var(--gr)}
+}
+#app.touch-session #duel-board{
+ width:min(calc(2 * var(--teamW) + var(--center) + 8px),calc(100% - var(--sal) - var(--sar) - 78px));
+ left:clamp(calc(50% + (var(--sal) - var(--sar) - 58px)/2),calc(100% - var(--sar) - 68px - var(--teamW) - var(--center)/2 - 4px),50%);
+}
+@media(max-height:540px),(max-width:940px){
+ #app #roster:not([hidden]) ~ #voice-toast{left:20%;max-width:38%;bottom:calc(var(--feet) + 4px)}
+ #app #duel-board{--cell:77px;--center:54px;--portrait:20px;--photoH:25px;--name:11px;--num:11px;--loss:10px;top:calc(var(--sat) + 4px)}
+ #app #duel-board .side-member{padding:2px 3px 5px}
+ #app #duel-board .side-member>span{height:2px;bottom:2px}
+ #app #duel-board .side-member.long-name b{font-size:10px}
+ #app #duel-board .round-score span{font-size:10px}
+ #app #duel-board .round-score b{font-size:16px}
+ #app #duel-board .round-score:before{border-bottom-width:2px}
+ #app #duel-signal{top:max(48px,21%)}
+}
+@container member (max-width:81px){
+ #app #duel-board .side-member>img{width:min(20px,var(--portrait))}
+ #app #duel-board .side-member.long-name b{font-size:10px}
+}
+@container member (max-width:72px){
+ #app #duel-board .side-member>img{width:18px}
+ #app #duel-board .side-member>div{column-gap:2px}
+ #app #duel-board .side-member .life-count{padding-inline:1px}
+}
+@container member (max-width:69px){
+ #app #duel-board .side-member>img{width:16px}
+ #app #duel-board .side-member.long-name>img{display:none}
+ #app #duel-board .side-member.long-name>div{grid-column:1/-1}
+ #app #duel-board .side-member b{font-size:11px}
+ #app #duel-board .side-member em{font-size:11px}
+ #app #duel-board .side-member .life-count{font-size:10px}
+}
+@container member (max-width:56px){
+ #app #duel-board .side-member>img{display:none}
+ #app #duel-board .side-member>div{grid-column:1/-1}
+}
+#app #duel-result .result-sheet{width:min(660px,97%);max-height:97%;overflow:auto}
+@media(max-height:435px){
+ #app #duel-result .result-sheet{width:min(550px,98%);padding:7px 12px}
+ #app #duel-result .result-sheet h2{font-size:22px;margin:2px 0}
+ #app #duel-result .side-record{padding:3px 5px}
+ #app #duel-result .team-results{font-size:12px}
+ #app #duel-result .result-actions{margin-top:5px}
+}

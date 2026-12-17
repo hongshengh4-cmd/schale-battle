@@ -21,7 +21,7 @@ const server = http.createServer(async (req, res) => {
     const pathname = new URL(req.url, 'http://127.0.0.1').pathname;
     if (!pathname.startsWith(prefix)) return fail(404);
     const file = pathname.slice(prefix.length) || 'index.html';
-    if (file !== 'index.html' && !/^(assets|styles|src|vendor|licenses)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[a-z0-9]+)+$/.test(file)) return fail(404);
+    if (file !== 'index.html' && !/^(assets|styles|src|vendor|licenses|story)\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_-]+(?:\.[a-z0-9]+)+$/.test(file)) return fail(404);
     const type = media[file.split('.').at(-1)];
     if (!type) return fail(404);
     const absolute = await realpath(join(root, file));
