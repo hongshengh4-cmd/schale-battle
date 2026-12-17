@@ -270,6 +270,7 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     if(phase==='off')return;
     for(const u of units)if(!u.local)u.ctx.events.emit('game:state',event);
     const pause=event.state!=='playing';board.hidden=pause;
+    if(pause)window.storyNotify('suspended');
     if(pause)signal.hidden=watch.hidden=true;
   });
   function place(u,pos,facing,respawning=false){
@@ -346,6 +347,7 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
   function knockout(u,source){
     if(phase!=='live'||u.player.alive||u.wait>0||u.eliminated)return;
     u.losses++;
+    window.storyNotify('knockout',{team:u.team,seat:u.seat,losses:u.losses});
     if(source)source.kills++;
     u.player.enabled=false;u.wait=u.eliminated?0:WAIT;u.shield=0;
     if(!u.local){u.ctx.input.clear();u.ctx.enemies.target=null;}
@@ -371,6 +373,7 @@ function createHarborDuel(G,makePlayer,makeCombat,academy,image){
     const goal=rivals.sort((a,b)=>pos.distanceToSquared(a.pos)-pos.distanceToSquared(b.pos))[0]?.pos??field.homes[1-u.team];
     field.nextStep(pos,goal,entryLook);
     place(u,pos,entryLook.distanceToSquared(pos)>.5?entryLook:goal,true);
+    window.storyNotify('respawn',{team:u.team,seat:u.seat});
     if(u.local)notice('已复活　剩余 '+(LIVES-u.losses)+' 次机会',.85);
     else{u.ctx.enemies.target=null;choose(u);}
   }
