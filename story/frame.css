@@ -130,8 +130,31 @@
 #app #duel-result .result-sheet{width:min(660px,97%);max-height:97%;overflow:auto}
 @media(max-height:435px){
  #app #duel-result .result-sheet{width:min(550px,98%);padding:7px 12px}
- #app #duel-result .result-sheet h2{font-size:22px;margin:2px 0}
+ #app #duel-result .result-sheet h2{font-size:22px;margin:2px auto}
  #app #duel-result .side-record{padding:3px 5px}
  #app #duel-result .team-results{font-size:12px}
  #app #duel-result .result-actions{margin-top:5px}
+}
+
+#app #duel-result .result-actions {
+ display:grid;grid-template-columns:1fr 1fr 1.65fr;gap:12px;margin-top:22px
+}
+#app .result-actions .tavern-return,#app .m-card .m-actions .tavern-return {
+ font-weight:900;letter-spacing:.02em;white-space:nowrap;gap:.55em
+}
+#app .m-card .m-actions .tavern-return{grid-column:1/-1}
+#app .tavern-return svg{flex:none;pointer-events:none}
+#app .result-sheet .tavern-note,#app .m-card .tavern-note {
+ font:600 13px/1.5 var(--f-label);letter-spacing:0;margin:14px 0 0;color:#486785;text-align:center
+}
+#app .tavern-return:disabled{opacity:.65;cursor:wait}
+@media(max-width:580px),(max-height:480px){
+ #app #duel-result .result-actions{gap:7px;margin-top:10px}
+ #app #duel-result .result-actions button{font-size:13px;padding:4px;letter-spacing:0}
+ #app .result-sheet .tavern-note,#app .m-card .tavern-note{margin-top:7px;font-size:12px}
+ #app .tavern-return svg{display:none}
+}
+@media(max-width:465px) and (orientation:portrait){
+ #app #duel-result .result-actions{grid-template-columns:1fr 1fr}
+ #app #duel-result .tavern-return{grid-column:1/-1}
 }

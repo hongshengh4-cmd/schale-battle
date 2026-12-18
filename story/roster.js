@@ -64,6 +64,7 @@ const HarborBA=(()=>{
   }
   function bind(G){
     const app=$('app'),menu=app.querySelector('.menu');
+    if(storyConfig.mode==='mission')settlement.bindMission(G, menu);
     many('.touch,.hud,#view',app).forEach(h=>h.dataset.baFx='off');
     const addBtn=(btn,kind='')=>{btn.classList.add('ba-button');if(kind)btn.classList.add('ba-button--'+kind)};
     many('.m-actions .btn',menu).forEach(btn=>addBtn(btn,btn.classList.contains('primary')?'accent':btn.dataset.act==='restart'||btn.hasAttribute('data-change-crew')?'white':'secondary'));
@@ -499,9 +500,14 @@ $('duel-start').onclick=()=>enter();
     if(roster.hidden){
       if(duel?.phase==='result'){
         e.stopImmediatePropagation();
-        if(e.key==='Tab'){e.preventDefault();(document.activeElement===$('duel-again')?$('duel-select'):$('duel-again')).focus();}
+        const choices=[...document.querySelectorAll('#duel-result .result-actions button:enabled')];
+        const current=choices.indexOf(document.activeElement);
+        if(e.key==='Tab'&&choices.length){
+          e.preventDefault();
+          choices[(current+(e.shiftKey?-1:1)+choices.length)%choices.length].focus();
+        }
         if(e.key==='Escape'){e.preventDefault();showRoster();}
-        if((e.key==='Enter'||e.key===' ')&&!e.repeat){e.preventDefault();(document.activeElement===$('duel-select')?$('duel-select'):$('duel-again')).click();}
+        if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat&&current>=0)choices[current].click();}
         return;
       }
       if((practice||duel?.active)&&G?.game.state==='playing'&&e.key==='Tab'){e.preventDefault();e.stopPropagation();showRoster();}

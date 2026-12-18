@@ -1,0 +1,60 @@
+#roster .utility #native-fullscreen,
+#app #pause-fullscreen {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:0 13px;
+  height:clamp(33px,4.8vh,42px);
+  border:1px solid #23557f;
+  border-radius:7px;
+  background:#22486f;
+  color:#fff;
+  box-shadow:0 2px 4px #23446726, inset 0 -2px #15335866;
+  font:800 clamp(12px,1vw,15px)/1.2 var(--f-label);
+  white-space:nowrap;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+#app #pause-fullscreen { position:absolute; right:14px; top:14px; font-size:13px }
+#app [data-native-fullscreen] svg { width:20px; height:20px; color:#8ee6ff }
+#app [data-native-fullscreen] span { display:inline }
+#app [data-native-fullscreen][aria-pressed="true"] path:first-child,
+#app [data-native-fullscreen][aria-pressed="false"] path:last-child { display:none }
+#app [data-native-fullscreen]:focus-visible { outline:3px solid #18aad9; outline-offset:2px }
+#app [data-native-fullscreen]:hover { filter:brightness(1.15) }
+#fullscreen-notice {
+  position:absolute;
+  z-index:150;
+  top:calc(var(--sat) + var(--head) + 12px);
+  left:50%;
+  transform:translateX(-50%);
+  width:max-content;
+  max-width:90%;
+  border-radius:7px;
+  padding:10px 16px;
+  background:#183654f5;
+  color:white;
+  text-align:center;
+  font:700 14px/1.55 var(--f-label);
+  box-shadow:0 4px 16px #172d4952;
+  pointer-events:none;
+}
+@media (max-width:1120px) {
+  #roster .dock-code { display:none }
+  #roster .utility { margin-left:auto }
+}
+@media (max-width:850px), (max-height:400px) {
+  #roster .utility #native-fullscreen { height:32px; padding:0 9px; gap:4px }
+  #roster .utility #native-fullscreen svg { width:18px; height:18px }
+}
+@media (max-width:530px) {
+  #roster .mission-top .ba-heading { display:none }
+  #roster .mission-top { gap:5px }
+  #roster .utility #native-fullscreen { padding:0 7px }
+}
+@media (max-width:380px) {
+  #roster .mission-top #port-logo { width:34vw }
+  #roster .utility #native-fullscreen, #app #pause-fullscreen { width:34px; padding:0 }
+  #app [data-native-fullscreen] span { display:none }
+}

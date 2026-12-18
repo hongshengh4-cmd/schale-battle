@@ -1,6 +1,6 @@
 'use strict';
 // Only the embedding window can supply a lineup. No story text is sent to the server.
-let storyConfig;
+let storyConfig, settlement;
 (() => {
   const key = location.hash.slice(1);
   const channel = 'schale-story-1';
@@ -47,35 +47,41 @@ let storyConfig;
     const g=window.__G;
     if(g?.game?.state==='playing')g.game.pause();
     g?.input?.exitLock();
+    window.schaleFullscreen?.exit();
   }
   port.port1.onmessage=async e=>{
     const msg=e.data;
     if(msg?.channel!==channel || msg.key!==key)return;
     if(storyConfig) {
       if(msg.type==='pause')pause();
+      if(msg.type==='host-fullscreen')window.schaleFullscreen?.setHostActive(msg.data===true);
+      if(msg.type==='fill-ack')settlement?.ack(msg.data);
       return;
     }
     if(msg.type!=='start')return;
     clearTimeout(fail);
     try{
       storyConfig=Object.freeze(config(msg.data));
+      window.schaleFullscreen?.setHostActive(msg.data.hostFullscreen===true);
+      settlement=createSettlement(storyConfig, msg.data.fillResult===true, window.storyNotify);
       document.documentElement.classList.toggle('story-solo',!storyConfig.duel);
       const lobby=el('roster'),report=el('duel-result');
       for(const id of ['sortie','fp-start'])el(id).inert=true;
       if(!storyConfig.duel)el('duel-rule').textContent='';
       function notify(){
-        if(!lobby.hidden)storyNotify('choose');
-        else if(!report.hidden)storyNotify('result',[el('result-title'),el('result-cause'),el('result-side-0'),el('result-side-1')].map(n=>n.innerText.trim()).join(' · ').slice(0,640));
-        else storyNotify('fight');
+        if(!lobby.hidden){settlement.reset();storyNotify('choose');}
+        else if(!report.hidden)settlement.duel();
+        else {settlement.reset();storyNotify('fight');}
       }
       const observer=new MutationObserver(notify);
       for(const n of [lobby,report])observer.observe(n,{attributes:true,attributeFilter:['hidden']});
       addEventListener('keydown',e=>{
-        if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&!lobby.hidden){
+        if(e.key==='Escape'&&!document.querySelector('dialog[open]')&&!lobby.hidden
+            && !document.fullscreenElement && !document.webkitFullscreenElement){
           e.preventDefault();e.stopImmediatePropagation();storyNotify('exit');
         }
       },true);
-      await load('./story/roster.js');
+      await load('./story/roster.js?v=return-1');
       await load('./vendor/runtime.js');
       notify();
     }catch{stop('无法启动本局，请检查阵容或网络后重试。')}
