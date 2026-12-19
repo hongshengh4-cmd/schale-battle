@@ -388,6 +388,15 @@ function makeStudentRig(T, gltf, key) {
   function setLayer(layer,name,rate=1,restart=false,phase=null,recovering=false) {
     const clip=clipsByLayer.get(name+'/'+layer)||clipsByLayer.get('Normal_Idle/'+layer);
     const next=mixer.clipAction(clip),prev=current[layer];
+    // Keep the final pose until the rig is reset at the new spawn point.
+    // Reapplying paused, restart or a weapon's phase here would rewind the fall.
+    if(clip.name==='Vital_Death/'+layer){
+      if(prev===next)return next;
+      next.setLoop(T.LoopOnce,1);
+      next.clampWhenFinished=true;
+      rate=1;
+      phase=null;
+    }
     if(prev!==next) {
       const releasing=recovering&&prev?.getClip().name==='Harbor_Jump/'+layer;
       const fade=releasing?(1-jumpRelease)*jumpRecovery/(1-jumpContact):.085;
