@@ -17,7 +17,35 @@ let storyConfig, settlement;
     stop('请从角色卡正文中的「夏莱争夺战」入口开始选人。');
     return;
   }
-  const fail = setTimeout(()=>stop('连接超时，请从正文重新打开本局。'),20000);
+  let fail = setTimeout(()=>stop('连接超时，请从正文重新打开本局。'),20000);
+  const rosterSrc='./story/roster.js?v=return-1', engineSrc='./vendor/runtime.js';
+  let waiting=false;
+  // Keep these requests in the document that will actually consume them. Nothing
+  // here constructs a Three.js renderer, starts a battle or sends a lineup.
+  function prepare(tier) {
+    if(waiting || storyConfig || !['light','full'].includes(tier))return;
+    if(document.documentElement.classList.contains('load-failed')){
+      storyNotify('prepare-error');return;
+    }
+    waiting=true;
+    clearTimeout(fail);
+    fail=setTimeout(()=>storyNotify('prepare-error'),190000);
+    function hint(src,as,cors=false) {
+      const link=document.createElement('link');
+      link.rel='preload';link.as=as;link.href=src;
+      if(cors)link.crossOrigin='anonymous';
+      link.fetchPriority='low';
+      link.onerror=()=>{if(waiting)storyNotify('prepare-error');};
+      document.head.append(link);
+    }
+    hint(rosterSrc,'script');
+    hint(engineSrc,'script');
+    if(tier==='full'){
+      hint('./assets/city/sky.webp','image',true);
+      hint('./assets/models/Yuuka.glb.gz','fetch',true);
+    }
+    storyNotify('prepared');
+  }
   function config({mode,party}) {
     const duel = typeof mode==='string' && /^[1-3]v[1-3]$/.test(mode);
     if(!duel) {
@@ -58,7 +86,9 @@ let storyConfig, settlement;
       if(msg.type==='fill-ack')settlement?.ack(msg.data);
       return;
     }
+    if(msg.type==='prepare'){prepare(msg.data);return;}
     if(msg.type!=='start')return;
+    waiting=false;
     clearTimeout(fail);
     try{
       storyConfig=Object.freeze(config(msg.data));
@@ -81,8 +111,10 @@ let storyConfig, settlement;
           e.preventDefault();e.stopImmediatePropagation();storyNotify('exit');
         }
       },true);
-      await load('./story/roster.js?v=return-1');
-      await load('./vendor/runtime.js');
+      // Click effects allocate a canvas. Load them only for a visible session.
+      import('../vendor/click-effects.js').catch(()=>{});
+      await load(rosterSrc);
+      await load(engineSrc);
       notify();
     }catch{stop('无法启动本局，请检查阵容或网络后重试。')}
   };
