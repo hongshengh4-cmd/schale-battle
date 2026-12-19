@@ -235,6 +235,7 @@ function createStudentWeapon(G, academy, remote=false,actorStage=null) {
       if(inEye())firstView().update(dt,this,reloadLeft,age,fired,landPulse,hurtPulse,shade,mortar,flameHeld);
       if(code==='MT'){
         cam.getWorldDirection(direction);effects.mark(cam,player.eye,direction,profile.range,landing);
+        if(inEye())view?.landmark?.(landing);
         effects.aimMarker(landing,enabled&&(input.ads||mortar.stage==='attack'||mortar.stage==='deploy')&&reloadLeft<=0);
       }
       effects.update(dt);

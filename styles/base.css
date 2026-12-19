@@ -909,6 +909,10 @@ body.in-duel .touch .t-interact{display:none}
 #fp-aim em{width:24px;height:24px;border:2px solid #65fbff;mask:conic-gradient(#0000 0deg 12deg,#000 13deg 77deg,#0000 78deg 102deg,#000 103deg 167deg,#0000 168deg 192deg,#000 193deg 257deg,#0000 258deg 282deg,#000 283deg 347deg,#0000 348deg);opacity:var(--focus,0)}
 .looking #fp-aim i{display:none}.looking #fp-aim b{width:5px;height:5px;background:#ff665f;box-shadow:0 0 0 1px #4d1519,0 0 5px #ff513b}
 #fp-hud.busy #fp-aim{opacity:.0}
+.eyes-on #fp-hud.in-lens #fp-aim,.eyes-on #shotgun-mark.in-lens i,.eyes-on #shotgun-mark.in-lens b{visibility:hidden}
+.eyes-on #fp-hud.individual-focus #fp-aim,.eyes-on #sniper-optic.custom-scope{visibility:hidden}
+#fp-hud .student-focus{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+body:not(.eyes-on) #fp-hud .student-focus,#fp-hud .student-focus[hidden]{display:none}
 .port-skin .hud{--bone:#f9fdff;--bone-dim:#c8deeb;--signal:#85f3fd;--plate:#122b42d6;--alarm:#ff897d}
 .port-skin .h-hit{z-index:2}
 .port-skin .h-obj,.port-skin .h-health,.port-skin .h-ammo{background:linear-gradient(111deg,#0c213cef,#172f49d9);border:1px solid #e0f5ff50;border-radius:10px;box-shadow:0 3px 13px #06132a30;color:#fff;text-shadow:none}
